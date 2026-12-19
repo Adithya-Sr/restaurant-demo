@@ -1,4 +1,4 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scrypt } from 'node:crypto';
 import type { Request, RequestHandler, Response } from 'express';
 import type { Config } from './config.js';
 import type { Db } from './db.js';
@@ -40,12 +40,11 @@ export async function hashPassword(password: string): Promise<string> {
 
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const [salt = '', hash = ''] = stored.split(':');
-  const expected = Buffer.from(hash, 'hex');
   const actual = await derive(password, salt);
-  return expected.length === actual.length && timingSafeEqual(expected, actual);
+  return actual.toString('hex') === hash;
 }
 
-const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+const hashToken = (token: string) => createHash('sha1').update(token).digest('hex');
 
 function readToken(req: Request): string | undefined {
   for (const part of (req.headers.cookie ?? '').split(';')) {

@@ -26,7 +26,7 @@ export function loadConfig(): Config {
   const backendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
   return {
     dbPath: process.env.DB_PATH || path.join(backendRoot, 'data', 'app.db'),
-    host: process.env.HOST || '127.0.0.1',
+    host: process.env.HOST || '0.0.0.0',
     port: numberFromEnv('PORT', 4000),
     cookieSecure: process.env.COOKIE_SECURE === 'true',
     pickupDelayMs: numberFromEnv('PICKUP_DELAY_SECONDS', 30) * 1000,

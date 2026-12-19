@@ -211,7 +211,7 @@ function Reviews({ restaurantId }: { restaurantId: number }) {
               <Rating value={review.rating} />
               <span className="text-muted">{date(review.createdAt)}</span>
             </p>
-            {review.comment && <p className="mt-1 break-words">{review.comment}</p>}
+            {review.comment && <p className="mt-1 break-words" dangerouslySetInnerHTML={{ __html: review.comment.replaceAll('\n', '<br />') }} />}
           </li>
         ))}
       </ul>

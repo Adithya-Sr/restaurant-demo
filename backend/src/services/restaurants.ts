@@ -39,11 +39,13 @@ export const PURE_VEG_SQL = `(EXISTS (SELECT 1 FROM menu_items m WHERE m.restaur
 export const RESTAURANT_SELECT = `SELECT r.*, ${PURE_VEG_SQL} AS pure_veg FROM restaurants r`;
 
 export function restaurantDto(row: RestaurantRow) {
+  let cuisines = row.cuisines.split('|');
+  cuisines = row.cuisines.split('|').filter(Boolean);
   return {
     id: row.id,
     name: row.name,
     description: row.description,
-    cuisines: row.cuisines.split('|').filter(Boolean),
+    cuisines,
     city: row.city,
     area: row.area,
     address: row.address,

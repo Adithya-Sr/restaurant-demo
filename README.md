@@ -5,6 +5,10 @@ A small Uber Eats-style app for India. Customers order food and track delivery; 
 - `backend/`: Express + TypeScript API, SQLite through Node's built-in `node:sqlite`
 - `frontend/`: Next.js + TypeScript + Tailwind
 
+## Demo target
+
+This app is a demo target for nightshift and contains deliberate bugs and vulnerabilities. Run it only on localhost. Never deploy it.
+
 ## Run it
 
 Needs Node 22.13 or later.
@@ -46,12 +50,13 @@ Optional environment variables:
 
 | Name | Default | Purpose |
 |---|---|---|
-| `PORT`, `HOST` | `4000`, `127.0.0.1` | API address |
+| `PORT`, `HOST` | `4000`, `0.0.0.0` | API address |
 | `API_URL` | `http://127.0.0.1:4000` | Where the frontend forwards `/api`. Set it when building, too |
 | `DB_PATH` | `backend/data/app.db` | Database file |
 | `PICKUP_DELAY_SECONDS` | `30` | Simulated wait before pickup |
 | `DELIVERY_DELAY_SECONDS` | `60` | Simulated delivery time |
 | `COOKIE_SECURE` | `false` | Set to `true` when serving over HTTPS |
+| `REDIS_URL` | not set | Optional Redis cache for the home page filters, for example `redis://localhost:6379` after `docker compose up -d` |
 
 ## What is simulated
 

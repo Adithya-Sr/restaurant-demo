@@ -1,0 +1,42 @@
+name: SonarQube Cloud
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install backend
+        id: install
+        run: npm ci --prefix backend
+
+      # Run from the repository root so the paths in lcov.info match sonar.sources.
+      - name: Test with coverage
+        run: >
+          mkdir -p coverage &&
+          node --enable-source-maps --import ./backend/node_modules/tsx/dist/loader.mjs --test
+          --experimental-test-coverage --test-coverage-include="backend/src/**"
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=lcov --test-reporter-destination=coverage/lcov.info
+          "backend/test/**/*.test.ts"
+
+      # A failed test still fails the job, but the code is analysed either way.
+      - name: Scan
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        uses: SonarSource/sonarqube-scan-action@v9
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
