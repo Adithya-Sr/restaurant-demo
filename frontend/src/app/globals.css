@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ink: #241a2e;
+  --color-muted: #675d72;
+  --color-line: #e2dce7;
+  --color-mist: #f6f4f8;
+  --color-marigold: #ffb627;
+  --color-marigold-soft: #fff1cf;
+  --color-leaf: #1b7340;
+  --color-chilli: #b3261e;
+  --font-sans: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 8rem;
+  }
+  body {
+    @apply bg-white text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-bold tracking-tight text-balance;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-ink bg-ink text-white hover:bg-ink/90;
+  }
+  .btn-danger {
+    @apply border-chilli/40 text-chilli hover:bg-chilli/5;
+  }
+  .field {
+    @apply min-h-11 w-full rounded-lg border border-[#8f8599] bg-white px-3 py-2 text-base aria-invalid:border-chilli;
+  }
+  .panel {
+    @apply rounded-xl border border-line bg-white p-4 sm:p-5;
+  }
+  .link {
+    @apply font-semibold underline underline-offset-4 hover:decoration-2;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
