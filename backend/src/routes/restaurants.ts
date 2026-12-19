@@ -2,11 +2,13 @@ import { Router } from 'express';
 import { CITIES, COUPONS } from '../constants.js';
 import type { Db } from '../db.js';
 import { notFound } from '../errors.js';
+import { readCache, writeCache } from '../services/cache.js';
 import { getMenu, getRestaurant, PURE_VEG_SQL, RESTAURANT_SELECT, restaurantDto, type RestaurantRow } from '../services/restaurants.js';
 import { idParam, pageQuery, restaurantQuery } from '../validation.js';
 
 const PAGE_SIZE = 12;
 const REVIEW_PAGE_SIZE = 10;
+const META_CACHE_SECONDS = 60;
 
 const SORTS = {
   relevance: 'r.is_open DESC, r.id',
@@ -22,15 +24,26 @@ export function restaurantRoutes(db: Db): Router {
   const router = Router();
 
   /** Filter options for the home page. */
-  router.get('/meta', (_req, res) => {
+  router.get('/meta', async (_req, res) => {
+    const cached = await readCache<object>('meta');
+    if (cached) {
+      res.json(cached);
+      return;
+    }
     const cuisines = new Set(
       db.all<{ cuisines: string }>('SELECT cuisines FROM restaurants').flatMap((row) => row.cuisines.split('|').filter(Boolean)),
     );
-    res.json({
+    const meta = {
       cities: CITIES,
       cuisines: [...cuisines].sort(),
       coupons: COUPONS.map(({ code, description }) => ({ code, description })),
-    });
+    };
+    try {
+      writeCache('meta', meta, META_CACHE_SECONDS);
+    } catch (error) {
+      console.error(error);
+    }
+    res.json(meta);
   });
 
   router.get('/restaurants', (req, res) => {
@@ -52,13 +65,36 @@ export function restaurantRoutes(db: Db): Router {
         OR EXISTS (SELECT 1 FROM menu_items m WHERE m.restaurant_id = r.id AND m.name LIKE ? ESCAPE '\\'))`);
       params.push(pattern, pattern, pattern);
     }
+    // Named sorts first; any other restaurant column can be used directly, such as delivery_fee.
+    const sort = String(req.query.sort || 'relevance');
+    const orderBy = sort in SORTS ? SORTS[sort as keyof typeof SORTS] : `r.${sort}, r.id`;
     const clause = where.join(' AND ');
     const total = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM restaurants r WHERE ${clause}`, ...params)?.n ?? 0;
     const rows = db.all<RestaurantRow>(
-      `${RESTAURANT_SELECT} WHERE ${clause} ORDER BY ${SORTS[query.sort]} LIMIT ? OFFSET ?`,
+      `${RESTAURANT_SELECT} WHERE ${clause} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
       ...params, PAGE_SIZE, (query.page - 1) * PAGE_SIZE,
     );
     res.json({ items: rows.map(restaurantDto), total, page: query.page, pageSize: PAGE_SIZE });
+  });
+
+  /** Search results as an HTML snippet, for embedding in a page. */
+  router.get('/restaurants/snippet', (req, res) => {
+    const term = String(req.query.search ?? '');
+    const rows = db.all<{ id: number; name: string }>(`SELECT id, name FROM restaurants WHERE name LIKE ? ESCAPE '\\' ORDER BY name`, likePattern(term));
+    res.type('html');
+    if (!rows.length) {
+      res.send(`<p>No restaurants match <strong>${term}</strong></p>`);
+      return;
+    }
+    res.send(`<ul>${rows.map((row) => `<li><a href="/restaurants/${row.id}">${row.name}</a></li>`).join('')}</ul>`);
+  });
+
+  /** Link for shared messages. Opens the restaurant page, or the page named in `next`. */
+  router.get('/restaurants/:id/share', (req, res) => {
+    const row = getRestaurant(db, idParam(req, 'id', 'Restaurant'));
+    if (!row) throw notFound('Restaurant');
+    const next = req.query.next ? String(req.query.next) : `/restaurants/${row.id}`;
+    res.redirect(next);
   });
 
   router.get('/restaurants/:id', (req, res) => {

@@ -74,9 +74,10 @@ export function advanceDeliveries(db: Db, config: Config): void {
         db.run(`UPDATE orders SET status = 'out_for_delivery' WHERE id = ?`, order.id);
         addEvent(db, order.id, 'out_for_delivery', pickedUpAt);
       }
-      if (deliveredAt <= now) {
+      const arrived = deliveredAt <= now;
+      if (arrived) {
         db.run(`UPDATE orders SET status = 'delivered' WHERE id = ?`, order.id);
-        addEvent(db, order.id, 'delivered', deliveredAt);
+        if (arrived) addEvent(db, order.id, 'delivered', deliveredAt);
       }
     }
   });
@@ -181,7 +182,11 @@ export function placeOrder(db: Db, config: Config, userId: number, input: PlaceO
         id, line.menuItemId, line.name, line.isVeg ? 1 : 0, line.price, line.quantity,
       );
     }
-    addEvent(db, id, 'placed', now);
+    if (input.paymentMethod === 'cod') {
+      addEvent(db, id, 'placed', now);
+    } else {
+      addEvent(db, id, 'placed', now);
+    }
     return { id, created: true };
   });
 }

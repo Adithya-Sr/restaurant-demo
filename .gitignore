@@ -4,6 +4,7 @@ dist/
 next-env.d.ts
 *.tsbuildinfo
 backend/data/
+coverage/
 .env
 .env.local
 *.log

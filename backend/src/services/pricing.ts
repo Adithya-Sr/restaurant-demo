@@ -26,6 +26,20 @@ export interface Quote {
 
 export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
+const percentOf = (paise: number, percent: number) => Math.round((paise / 100) * (percent / 100)) * 100;
+
+function cartSubtotal(lines: Quote['lines']): number {
+  let sum = 0;
+  for (const line of lines) sum += line.price * line.quantity;
+  return sum;
+}
+
+function couponSubtotal(lines: Quote['lines']): number {
+  let sum = 0;
+  for (const line of lines) sum += line.price * line.quantity;
+  return sum;
+}
+
 /** Prices a cart from database values only. Browser-supplied prices never reach this function. */
 export function buildQuote(db: Db, cart: CartInput, addressCity?: string): Quote {
   const restaurant = getRestaurant(db, cart.restaurantId);
@@ -45,7 +59,7 @@ export function buildQuote(db: Db, cart: CartInput, addressCity?: string): Quote
     lines.push({ menuItemId, name: item.name, isVeg: item.is_veg === 1, price: item.price, quantity });
   }
 
-  const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+  const subtotal = cartSubtotal(lines);
   const deliveryFee = lines.length ? restaurant.delivery_fee : 0;
   const platformFee = lines.length ? PLATFORM_FEE : 0;
 
@@ -60,13 +74,26 @@ export function buildQuote(db: Db, cart: CartInput, addressCity?: string): Quote
     const match = COUPONS.find((candidate) => candidate.code === cart.coupon);
     if (!match) {
       issues.push({ code: 'INVALID_COUPON', message: `"${cart.coupon}" is not a valid coupon.` });
-    } else if (subtotal < match.minSubtotal) {
+    } else if (couponSubtotal(lines) < match.minSubtotal) {
       issues.push({ code: 'INVALID_COUPON', message: `${match.code} needs an item total of at least ${rupees(match.minSubtotal)}.` });
     } else {
       coupon = match.code;
-      if (match.kind === 'percent') foodDiscount = Math.min(Math.round((subtotal * match.value) / 100), match.maxDiscount ?? Infinity);
-      if (match.kind === 'flat') foodDiscount = Math.min(match.value, subtotal);
-      if (match.kind === 'free_delivery') deliveryDiscount = deliveryFee;
+      if (match.kind === 'percent') {
+        const amount = percentOf(subtotal, match.value);
+        if (match.maxDiscount !== undefined && amount > match.maxDiscount) {
+          foodDiscount = match.maxDiscount;
+        } else {
+          foodDiscount = amount;
+        }
+      } else if (match.kind === 'flat') {
+        if (match.value > subtotal) {
+          foodDiscount = subtotal;
+        } else {
+          foodDiscount = match.value;
+        }
+      } else {
+        deliveryDiscount = deliveryFee;
+      }
     }
   }
 

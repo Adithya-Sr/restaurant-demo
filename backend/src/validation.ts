@@ -31,7 +31,7 @@ export const loginBody = z.object({
 
 export const addressBody = z.object({
   label: text('Label', 30),
-  line1: text('Address', 150),
+  line1: text('Address', 150).regex(/^([^<>]+\s*)+$/, 'Address cannot contain < or >'),
   line2: optionalText('Landmark', 150),
   city,
   pincode: z.string({ error: 'PIN code is required' }).trim().regex(/^[1-9]\d{5}$/, 'Enter a 6-digit PIN code'),
@@ -42,7 +42,6 @@ export const restaurantQuery = z.object({
   search: z.string().trim().max(100).default(''),
   cuisine: z.string().trim().max(50).default(''),
   veg: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
-  sort: z.enum(['relevance', 'rating', 'delivery_time', 'cost_low', 'cost_high']).default('relevance'),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });
 

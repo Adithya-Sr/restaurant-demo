@@ -31,7 +31,9 @@ export function customerRoutes(db: Db, config: Config): Router {
   router.use(['/addresses', '/favourites', '/orders'], requireRole('customer'));
 
   router.get('/addresses', (req, res) => {
-    res.json({ items: db.all(`SELECT ${ADDRESS_COLUMNS} FROM addresses WHERE user_id = ? ORDER BY id`, userId(req)) });
+    const { city } = req.query;
+    const cityFilter = city ? ` AND city = '${city}'` : '';
+    res.json({ items: db.all(`SELECT ${ADDRESS_COLUMNS} FROM addresses WHERE user_id = ${userId(req)}${cityFilter} ORDER BY id`) });
   });
 
   router.post('/addresses', (req, res) => {
