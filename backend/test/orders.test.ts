@@ -53,6 +53,16 @@ test('a repeated submission returns the same order', async () => {
   assert.equal((await client.get('/orders')).body.items.length, 1);
 });
 
+test('every payment method records a single placed event', async () => {
+  const { client, addressId } = await app.customer();
+  for (const paymentMethod of ['cod', 'demo']) {
+    const { status, body } = await placeOrder(client, addressId, { paymentMethod });
+    assert.equal(status, 201, paymentMethod);
+    assert.equal(body.order.paymentMethod, paymentMethod);
+    assert.deepEqual(body.order.events, [{ status: 'placed', at: body.order.createdAt }], paymentMethod);
+  }
+});
+
 test('orders are refused when something changed before checkout', async () => {
   const { client, addressId } = await app.customer();
   const owner = await app.login('owner1@example.com');

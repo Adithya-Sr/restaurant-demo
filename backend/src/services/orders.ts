@@ -182,11 +182,7 @@ export function placeOrder(db: Db, config: Config, userId: number, input: PlaceO
         id, line.menuItemId, line.name, line.isVeg ? 1 : 0, line.price, line.quantity,
       );
     }
-    if (input.paymentMethod === 'cod') {
-      addEvent(db, id, 'placed', now);
-    } else {
-      addEvent(db, id, 'placed', now);
-    }
+    addEvent(db, id, 'placed', now);
     return { id, created: true };
   });
 }
