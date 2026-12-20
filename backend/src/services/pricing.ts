@@ -26,7 +26,7 @@ export interface Quote {
 
 export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
-const percentOf = (paise: number, percent: number) => Math.round((paise / 100) * (percent / 100)) * 100;
+const percentOf = (paise: number, percent: number) => Math.round((paise * percent) / 100);
 
 function cartSubtotal(lines: Quote['lines']): number {
   let sum = 0;
