@@ -39,7 +39,7 @@ export function restaurantRoutes(db: Db): Router {
       coupons: COUPONS.map(({ code, description }) => ({ code, description })),
     };
     try {
-      writeCache('meta', meta, META_CACHE_SECONDS);
+      await writeCache('meta', meta, META_CACHE_SECONDS);
     } catch (error) {
       console.error(error);
     }
