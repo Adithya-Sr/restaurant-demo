@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, SESSION_EXPIRED } from './api';
+import { api, SESSION_EXPIRED, toApiError } from './api';
 import type { User } from './types';
 
 interface Session {
@@ -24,8 +24,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const expire = () => setUser(null);
     window.addEventListener(SESSION_EXPIRED, expire);
-    api<{ user: User }>('/auth/me').then((data) => setUser(data.user), expire);
-    return () => window.removeEventListener(SESSION_EXPIRED, expire);
+    let active = true;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    // Only a 401 means signed out; outages and server errors leave the user loading and retry.
+    const load = () =>
+      api<{ user: User }>('/auth/me').then(
+        (data) => active && setUser(data.user),
+        (error) => {
+          if (!active) return;
+          if (toApiError(error).status === 401) expire();
+          else retryTimer = setTimeout(load, 3000);
+        },
+      );
+    void load();
+    return () => {
+      active = false;
+      clearTimeout(retryTimer);
+      window.removeEventListener(SESSION_EXPIRED, expire);
+    };
   }, []);
 
   return <SessionContext value={{ user, setUser }}>{children}</SessionContext>;
