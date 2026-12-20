@@ -42,6 +42,7 @@ export const restaurantQuery = z.object({
   search: z.string().trim().max(100).default(''),
   cuisine: z.string().trim().max(50).default(''),
   veg: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
+  sort: z.enum(['', 'relevance', 'rating', 'delivery_time', 'cost_low', 'cost_high', 'delivery_fee']).default('').transform((value) => value || 'relevance'),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
 });
 

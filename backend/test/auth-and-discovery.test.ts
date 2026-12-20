@@ -78,6 +78,18 @@ test('restaurants can be filtered, searched, sorted and paged', async () => {
   const ratings = (await list('sort=rating')).items.map((r: { rating: number }) => r.rating);
   assert.deepEqual(ratings, [...ratings].sort((a: number, b: number) => b - a));
 
+  const fees = (await list('sort=delivery_fee')).items.map((r: { deliveryFee: number }) => r.deliveryFee);
+  assert.equal(fees.length, 4);
+  assert.deepEqual(fees, [...fees].sort((a: number, b: number) => a - b));
+  assert.deepEqual(await list('sort='), await list('sort=relevance'));
+
+  const injection = "id * (CASE WHEN (SELECT substr(password_hash,1,1) FROM users WHERE id=1)='a' THEN 1 ELSE -1 END)";
+  for (const sort of ['foo', 'toString', injection]) {
+    const response = await app.client().get(`/restaurants?sort=${encodeURIComponent(sort)}`);
+    assert.equal(response.status, 400, sort);
+    assert.equal(response.body.error.code, 'VALIDATION', sort);
+  }
+
   assert.equal((await app.client().get('/restaurants?city=Paris')).status, 400);
   assert.equal((await app.client().get('/restaurants?page=0')).status, 400);
 });
