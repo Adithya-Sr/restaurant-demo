@@ -27,7 +27,8 @@ export class Client {
     const setCookie = response.headers.get('set-cookie');
     if (setCookie) this.cookie = setCookie.split(';')[0]!;
     const text = await response.text();
-    return { status: response.status, body: text ? JSON.parse(text) : undefined, headers: response.headers };
+    const isHtml = response.headers.get('content-type')?.startsWith('text/html');
+    return { status: response.status, body: isHtml ? text : text ? JSON.parse(text) : undefined, headers: response.headers };
   }
 
   get = (url: string) => this.call('GET', url);

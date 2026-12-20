@@ -82,6 +82,15 @@ test('restaurants can be filtered, searched, sorted and paged', async () => {
   assert.equal((await app.client().get('/restaurants?page=0')).status, 400);
 });
 
+test('the search snippet escapes the search term and restaurant names', async () => {
+  const snippet = async (search: string) => (await app.client().get(`/restaurants/snippet?search=${encodeURIComponent(search)}`)).body;
+  assert.equal(
+    await snippet(`<script>"a" & 'b'</script>`),
+    '<p>No restaurants match <strong>&#60;script&#62;&#34;a&#34; &#38; &#39;b&#39;&#60;/script&#62;</strong></p>',
+  );
+  assert.match(await snippet("Nawab's"), /^<ul><li><a href="\/restaurants\/\d+">Nawab&#39;s Biryani<\/a><\/li><\/ul>$/);
+});
+
 test('restaurant detail includes the menu and reviews', async () => {
   const detail = await app.client().get('/restaurants/1');
   assert.equal(detail.body.restaurant.name, 'Dosa Darbar');

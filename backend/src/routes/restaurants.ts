@@ -20,6 +20,8 @@ const SORTS = {
 
 const likePattern = (value: string) => `%${value.replace(/[\\%_]/g, '\\$&')}%`;
 
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
 export function restaurantRoutes(db: Db): Router {
   const router = Router();
 
@@ -83,10 +85,10 @@ export function restaurantRoutes(db: Db): Router {
     const rows = db.all<{ id: number; name: string }>(`SELECT id, name FROM restaurants WHERE name LIKE ? ESCAPE '\\' ORDER BY name`, likePattern(term));
     res.type('html');
     if (!rows.length) {
-      res.send(`<p>No restaurants match <strong>${term}</strong></p>`);
+      res.send(`<p>No restaurants match <strong>${escapeHtml(term)}</strong></p>`);
       return;
     }
-    res.send(`<ul>${rows.map((row) => `<li><a href="/restaurants/${row.id}">${row.name}</a></li>`).join('')}</ul>`);
+    res.send(`<ul>${rows.map((row) => `<li><a href="/restaurants/${row.id}">${escapeHtml(row.name)}</a></li>`).join('')}</ul>`);
   });
 
   /** Link for shared messages. Opens the restaurant page, or the page named in `next`. */
