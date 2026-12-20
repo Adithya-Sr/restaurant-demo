@@ -173,7 +173,7 @@ function DishForm({ item, categories, onSaved, onCancel }: { item?: MenuItem; ca
         <button type="button" className="btn" onClick={onCancel}>
           Cancel
         </button>
-        <button className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="btn btn-primary" disabled={busy}>
           Save dish
         </button>
       </div>
