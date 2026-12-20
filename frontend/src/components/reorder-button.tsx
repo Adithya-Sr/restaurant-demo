@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, toApiError } from '@/lib/api';
 import { useCart, type CartItem } from '@/lib/cart';
 import { useToast } from '@/lib/toast';
@@ -13,11 +13,19 @@ export function ReorderButton({ order }: { order: Order }) {
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   async function reorder() {
     setBusy(true);
     try {
       const { restaurant, menu } = await api<{ restaurant: Restaurant; menu: MenuItem[] }>(`/restaurants/${order.restaurant.id}`);
+      if (!mounted.current) return;
       const items = order.items.flatMap((line): CartItem[] => {
         const item = menu.find((candidate) => candidate.id === line.menuItemId && candidate.isAvailable);
         return item ? [{ menuItemId: item.id, name: item.name, price: item.price, isVeg: item.isVeg, quantity: line.quantity }] : [];

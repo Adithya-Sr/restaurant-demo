@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Dialog } from '@/components/ui';
 
 export const MAX_QUANTITY = 20;
@@ -58,6 +58,11 @@ function readCart(): Cart | null {
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<Cart | null | undefined>(undefined);
   const [pending, setPending] = useState<{ cart: Cart; onDone?: () => void } | null>(null);
+  // Callers such as replace() may run after an await, holding a stale render's closure.
+  const latest = useRef(cart);
+  useEffect(() => {
+    latest.current = cart;
+  }, [cart]);
 
   useEffect(() => {
     const read = () => setCart(readCart());
@@ -105,7 +110,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setCart(items.length ? { ...cart, items } : null);
     },
     replace(next, onDone) {
-      if (cart) {
+      if (latest.current) {
         setPending({ cart: next, onDone });
       } else {
         setCart(next);
