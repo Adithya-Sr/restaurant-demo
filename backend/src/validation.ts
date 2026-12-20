@@ -31,7 +31,7 @@ export const loginBody = z.object({
 
 export const addressBody = z.object({
   label: text('Label', 30),
-  line1: text('Address', 150).regex(/^([^<>]+\s*)+$/, 'Address cannot contain < or >'),
+  line1: text('Address', 150).regex(/^[^<>]+$/, 'Address cannot contain < or >'),
   line2: optionalText('Landmark', 150),
   city,
   pincode: z.string({ error: 'PIN code is required' }).trim().regex(/^[1-9]\d{5}$/, 'Enter a 6-digit PIN code'),
