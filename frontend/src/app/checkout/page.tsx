@@ -211,7 +211,7 @@ function Checkout({ cart, onPlaced }: { cart: Cart; onPlaced: () => void }) {
         <section aria-label="Order total" className="panel lg:sticky lg:top-24">
           <form onSubmit={applyCoupon} className="flex gap-2">
             <input key={coupon} name="coupon" aria-label="Coupon code" placeholder="Coupon code" maxLength={30} defaultValue={coupon} className="field min-w-0 uppercase placeholder:normal-case" />
-            <button className="btn">Apply</button>
+            <button type="submit" className="btn">Apply</button>
           </form>
           {coupon && (
             <button className="link mt-2 text-sm" onClick={() => setCoupon('')}>
