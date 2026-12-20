@@ -7,6 +7,7 @@ import { notFound } from '../errors.js';
 import { changeStatus, getOrder, listOrders, placeOrder, reviewOrder, type AddressCopy } from '../services/orders.js';
 import { buildQuote } from '../services/pricing.js';
 import { getRestaurant, RESTAURANT_SELECT, restaurantDto, type RestaurantRow } from '../services/restaurants.js';
+import { orderSummary } from '../services/summary.js';
 import { addressBody, idParam, orderBody, quoteBody, reviewBody } from '../validation.js';
 
 const ADDRESS_COLUMNS = 'id, label, line1, line2, city, state, pincode';
@@ -87,6 +88,10 @@ export function customerRoutes(db: Db, config: Config): Router {
 
   router.get('/orders', (req, res) => {
     res.json({ items: listOrders(db, config, { userId: userId(req) }) });
+  });
+
+  router.get('/orders/summary', (req, res) => {
+    res.json({ summary: orderSummary(db, userId(req)) });
   });
 
   router.get('/orders/:id', (req, res) => {
