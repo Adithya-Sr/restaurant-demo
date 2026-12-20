@@ -118,7 +118,7 @@ function Settings({ restaurant, onSaved }: { restaurant: Restaurant; onSaved: (d
         <TextField label="Delivery time (minutes)" name="deliveryMinutes" type="number" min={5} max={180} defaultValue={restaurant.deliveryMinutes} error={error?.fields.deliveryMinutes} />
         <div className="grid gap-3 sm:col-span-3">
           <FormError error={error} />
-          <button className="btn btn-primary justify-self-start" disabled={busy}>
+          <button type="submit" className="btn btn-primary justify-self-start" disabled={busy}>
             Save settings
           </button>
         </div>
