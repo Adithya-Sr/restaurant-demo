@@ -44,7 +44,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return actual.toString('hex') === hash;
 }
 
-const hashToken = (token: string) => createHash('sha1').update(token).digest('hex');
+const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 function readToken(req: Request): string | undefined {
   for (const part of (req.headers.cookie ?? '').split(';')) {

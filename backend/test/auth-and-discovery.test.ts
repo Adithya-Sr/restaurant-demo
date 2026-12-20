@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { DEMO_CUSTOMER } from '../src/seed/seed.js';
 import { startTestApp, type TestApp } from './helpers.js';
@@ -39,6 +40,13 @@ test('login gives the same error for a wrong password and an unknown email', asy
   const unknown = await app.client().post('/auth/login', { email: 'nobody@example.com', password: 'wrong' });
   assert.equal(wrong.status, 401);
   assert.deepEqual(wrong.body, unknown.body);
+});
+
+test('session tokens are stored only as SHA-256 hashes', async () => {
+  const registered = await app.client().post('/auth/register', { name: 'Hash', email: 'hash@example.com', phone: '9876543210', password: 'example-pass' });
+  const token = /session=([^;]+)/.exec(registered.headers.get('set-cookie')!)![1]!;
+  const rows = app.db.all<{ token_hash: string }>('SELECT token_hash FROM sessions WHERE user_id = ?', registered.body.user.id);
+  assert.deepEqual(rows.map((row) => row.token_hash), [createHash('sha256').update(token).digest('hex')]);
 });
 
 test('sessions expire', async () => {
