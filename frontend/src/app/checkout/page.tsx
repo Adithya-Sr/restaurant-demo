@@ -169,9 +169,9 @@ function Checkout({ cart, onPlaced }: { cart: Cart; onPlaced: () => void }) {
                       {deliverable.map((item) => (
                         <label key={item.id} className={radio}>
                           <input type="radio" name="address" className="mt-1 size-4 accent-ink" checked={item.id === address?.id} onChange={() => setChosenId(item.id)} />
-                          <span className="min-w-0 break-words">
-                            <strong>{item.label}</strong>
-                            <span className="block text-sm text-muted">{addressText(item)}</span>
+                          <span className="min-w-0 font-bold break-words">
+                            {item.label}
+                            <span className="block text-sm font-normal text-muted">{addressText(item)}</span>
                           </span>
                         </label>
                       ))}
