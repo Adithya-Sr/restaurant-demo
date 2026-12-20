@@ -11,7 +11,6 @@ export default function OwnerMenuPage() {
   const { data, error, reload } = useApi<{ items: MenuItem[] }>('/owner/menu');
   const [editing, setEditing] = useState<MenuItem | 'new' | null>(null);
   const [deleting, setDeleting] = useState<MenuItem | null>(null);
-  const removal = useSubmit();
   const toast = useToast();
   const categories = [...new Set(data?.items.map((item) => item.category))];
 
@@ -94,30 +93,45 @@ export default function OwnerMenuPage() {
         </Dialog>
       )}
       {deleting && (
-        <Dialog title={`Delete ${deleting.name}?`} onClose={() => setDeleting(null)}>
-          <p className="mb-4 text-muted">It leaves your menu for good. To hide it for a while, mark it unavailable instead.</p>
-          <FormError error={removal.error} />
-          <div className="mt-4 flex justify-end gap-2">
-            <button className="btn" onClick={() => setDeleting(null)}>
-              Keep dish
-            </button>
-            <button
-              className="btn btn-danger"
-              disabled={removal.busy}
-              onClick={() =>
-                removal.run(async () => {
-                  await api(`/owner/menu/${deleting.id}`, 'DELETE');
-                  setDeleting(null);
-                  await reload();
-                })
-              }
-            >
-              Delete dish
-            </button>
-          </div>
-        </Dialog>
+        <DeleteDishDialog
+          key={deleting.id}
+          item={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={async () => {
+            setDeleting(null);
+            await reload();
+          }}
+        />
       )}
     </>
+  );
+}
+
+/** Owns its submission state, so an earlier failure never shows in a new dialog. */
+function DeleteDishDialog({ item, onClose, onDeleted }: { item: MenuItem; onClose: () => void; onDeleted: () => Promise<void> }) {
+  const removal = useSubmit();
+  return (
+    <Dialog title={`Delete ${item.name}?`} onClose={onClose}>
+      <p className="mb-4 text-muted">It leaves your menu for good. To hide it for a while, mark it unavailable instead.</p>
+      <FormError error={removal.error} />
+      <div className="mt-4 flex justify-end gap-2">
+        <button className="btn" onClick={onClose}>
+          Keep dish
+        </button>
+        <button
+          className="btn btn-danger"
+          disabled={removal.busy}
+          onClick={() =>
+            removal.run(async () => {
+              await api(`/owner/menu/${item.id}`, 'DELETE');
+              await onDeleted();
+            })
+          }
+        >
+          Delete dish
+        </button>
+      </div>
+    </Dialog>
   );
 }
 

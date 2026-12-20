@@ -61,7 +61,6 @@ function Addresses() {
   const { data, error, reload } = useApi<{ items: Address[] }>('/addresses');
   const [editing, setEditing] = useState<Address | 'new' | null>(null);
   const [deleting, setDeleting] = useState<Address | null>(null);
-  const removal = useSubmit();
   return (
     <section className="mt-10">
       <div className="flex items-center justify-between gap-4">
@@ -101,29 +100,44 @@ function Addresses() {
         </Dialog>
       )}
       {deleting && (
-        <Dialog title={`Delete ${deleting.label}?`} onClose={() => setDeleting(null)}>
-          <p className="mb-4 text-muted">Past orders keep their delivery address.</p>
-          <FormError error={removal.error} />
-          <div className="mt-4 flex justify-end gap-2">
-            <button className="btn" onClick={() => setDeleting(null)}>
-              Keep address
-            </button>
-            <button
-              className="btn btn-danger"
-              disabled={removal.busy}
-              onClick={() =>
-                removal.run(async () => {
-                  await api(`/addresses/${deleting.id}`, 'DELETE');
-                  setDeleting(null);
-                  await reload();
-                })
-              }
-            >
-              Delete address
-            </button>
-          </div>
-        </Dialog>
+        <DeleteAddressDialog
+          key={deleting.id}
+          address={deleting}
+          onClose={() => setDeleting(null)}
+          onDeleted={async () => {
+            setDeleting(null);
+            await reload();
+          }}
+        />
       )}
     </section>
+  );
+}
+
+/** Owns its submission state, so an earlier failure never shows in a new dialog. */
+function DeleteAddressDialog({ address, onClose, onDeleted }: { address: Address; onClose: () => void; onDeleted: () => Promise<void> }) {
+  const removal = useSubmit();
+  return (
+    <Dialog title={`Delete ${address.label}?`} onClose={onClose}>
+      <p className="mb-4 text-muted">Past orders keep their delivery address.</p>
+      <FormError error={removal.error} />
+      <div className="mt-4 flex justify-end gap-2">
+        <button className="btn" onClick={onClose}>
+          Keep address
+        </button>
+        <button
+          className="btn btn-danger"
+          disabled={removal.busy}
+          onClick={() =>
+            removal.run(async () => {
+              await api(`/addresses/${address.id}`, 'DELETE');
+              await onDeleted();
+            })
+          }
+        >
+          Delete address
+        </button>
+      </div>
+    </Dialog>
   );
 }
