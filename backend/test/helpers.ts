@@ -58,6 +58,7 @@ export async function startTestApp() {
   let customers = 0;
 
   return {
+    base,
     db,
     config,
     client: () => new Client(base),

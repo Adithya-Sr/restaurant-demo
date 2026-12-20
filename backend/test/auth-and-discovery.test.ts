@@ -89,3 +89,17 @@ test('restaurant detail includes the menu and reviews', async () => {
   const reviews = await app.client().get('/restaurants/1/reviews');
   assert.equal(reviews.body.total, 3);
 });
+
+test('share links only redirect within the app', async () => {
+  const share = async (next?: string) => {
+    const query = next === undefined ? '' : `?next=${encodeURIComponent(next)}`;
+    const response = await fetch(`${app.base}/api/restaurants/1/share${query}`, { redirect: 'manual' });
+    assert.equal(response.status, 302, next);
+    return response.headers.get('location');
+  };
+  assert.equal(await share(), '/restaurants/1');
+  assert.equal(await share('/restaurants/2?tab=menu#top'), '/restaurants/2?tab=menu#top');
+  for (const next of ['https://evil.example/login', '//evil.example', '/\\evil.example', '/\t/evil.example', '/.//evil.example', '/x/..//evil.example', '//[', 'javascript:alert(1)']) {
+    assert.equal(await share(next), '/restaurants/1', next);
+  }
+});

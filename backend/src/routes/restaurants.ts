@@ -20,6 +20,17 @@ const SORTS = {
 
 const likePattern = (value: string) => `%${value.replace(/[\\%_]/g, '\\$&')}%`;
 
+/** The value as a path within this app, or undefined if a browser could resolve it to another site. */
+function localPath(value: unknown): string | undefined {
+  if (typeof value !== 'string' || !value.startsWith('/')) return undefined;
+  const origin = 'http://local.invalid';
+  if (!URL.canParse(value, origin)) return undefined;
+  const url = new URL(value, origin);
+  // Dot segments can normalize to a leading `//`, as in `/.//host`.
+  if (url.origin !== origin || url.pathname.startsWith('//')) return undefined;
+  return url.pathname + url.search + url.hash;
+}
+
 export function restaurantRoutes(db: Db): Router {
   const router = Router();
 
@@ -93,8 +104,7 @@ export function restaurantRoutes(db: Db): Router {
   router.get('/restaurants/:id/share', (req, res) => {
     const row = getRestaurant(db, idParam(req, 'id', 'Restaurant'));
     if (!row) throw notFound('Restaurant');
-    const next = req.query.next ? String(req.query.next) : `/restaurants/${row.id}`;
-    res.redirect(next);
+    res.redirect(localPath(req.query.next) ?? `/restaurants/${row.id}`);
   });
 
   router.get('/restaurants/:id', (req, res) => {
