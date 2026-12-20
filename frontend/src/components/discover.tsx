@@ -33,7 +33,8 @@ export function Discover() {
       if (text) next.set(name, text);
       else next.delete(name);
     }
-    router.replace(next.size ? `/?${next}` : '/', { scroll: 'page' in changes });
+    const text = next.toString();
+    router.replace(text ? `/?${text}` : '/', { scroll: 'page' in changes });
   }
 
   const chip = 'min-h-11 shrink-0 rounded-full border border-line px-4 text-sm font-semibold hover:bg-mist aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white';
