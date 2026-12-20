@@ -37,7 +37,8 @@ export function destination(user: User, next: string | null): string {
   if (!next) return home;
   try {
     const url = new URL(next, window.location.origin);
-    if (url.origin !== window.location.origin) return home;
+    // A pathname like `//evil.com` (from `/.//evil.com`) would be re-read as protocol-relative.
+    if (url.origin !== window.location.origin || url.pathname.startsWith('//')) return home;
     const ownerPage = url.pathname === '/owner' || url.pathname.startsWith('/owner/');
     return ownerPage === (user.role === 'owner') ? url.pathname + url.search : home;
   } catch {
