@@ -53,7 +53,7 @@ export function AuthForm({ mode }: { mode: 'login' | 'register' }) {
           error={error?.fields.password}
         />
         <FormError error={error} />
-        <button className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="btn btn-primary" disabled={busy}>
           {registering ? 'Create account' : 'Sign in'}
         </button>
       </form>
