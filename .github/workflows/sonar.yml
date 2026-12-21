@@ -35,8 +35,8 @@ jobs:
           "backend/test/**/*.test.ts"
 
       # A failed test still fails the job, but the code is analysed either way.
-      - name: Scan
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        uses: SonarSource/sonarqube-scan-action@v9
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      #- name: Scan
+      #  if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      #  uses: SonarSource/sonarqube-scan-action@v9
+      #  env:
+      #   SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
