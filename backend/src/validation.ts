@@ -37,6 +37,8 @@ export const addressBody = z.object({
   pincode: z.string({ error: 'PIN code is required' }).trim().regex(/^[1-9]\d{5}$/, 'Enter a 6-digit PIN code'),
 });
 
+export const addressQuery = z.object({ city: city.optional() });
+
 export const restaurantQuery = z.object({
   city: city.optional(),
   search: z.string().trim().max(100).default(''),

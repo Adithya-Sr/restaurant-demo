@@ -7,7 +7,7 @@ import { notFound } from '../errors.js';
 import { changeStatus, getOrder, listOrders, placeOrder, reviewOrder, type AddressCopy } from '../services/orders.js';
 import { buildQuote } from '../services/pricing.js';
 import { getRestaurant, RESTAURANT_SELECT, restaurantDto, type RestaurantRow } from '../services/restaurants.js';
-import { addressBody, idParam, orderBody, quoteBody, reviewBody } from '../validation.js';
+import { addressBody, addressQuery, idParam, orderBody, quoteBody, reviewBody } from '../validation.js';
 
 const ADDRESS_COLUMNS = 'id, label, line1, line2, city, state, pincode';
 
@@ -31,9 +31,12 @@ export function customerRoutes(db: Db, config: Config): Router {
   router.use(['/addresses', '/favourites', '/orders'], requireRole('customer'));
 
   router.get('/addresses', (req, res) => {
-    const { city } = req.query;
-    const cityFilter = city ? ` AND city = '${city}'` : '';
-    res.json({ items: db.all(`SELECT ${ADDRESS_COLUMNS} FROM addresses WHERE user_id = ${userId(req)}${cityFilter} ORDER BY id`) });
+    // An empty city means no filter.
+    const { city } = addressQuery.parse({ city: req.query.city || undefined });
+    const items = city
+      ? db.all(`SELECT ${ADDRESS_COLUMNS} FROM addresses WHERE user_id = ? AND city = ? ORDER BY id`, userId(req), city)
+      : db.all(`SELECT ${ADDRESS_COLUMNS} FROM addresses WHERE user_id = ? ORDER BY id`, userId(req));
+    res.json({ items });
   });
 
   router.post('/addresses', (req, res) => {

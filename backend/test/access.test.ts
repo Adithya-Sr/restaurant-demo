@@ -32,6 +32,22 @@ test("customers cannot reach each other's orders or addresses", async () => {
   assert.equal((await alice.client.get(`/orders/${order.id}`)).body.order.status, 'placed');
 });
 
+test('addresses can be filtered by city, and the filter cannot inject SQL', async () => {
+  const { client, addressId } = await app.customer();
+  const delhi = (await client.post('/addresses', { label: 'Work', line1: '2 New Road', city: 'Delhi', pincode: '110001' })).body.address;
+  const ids = async (query: string) => (await client.get(`/addresses${query}`)).body.items.map((a: { id: number }) => a.id);
+  assert.deepEqual(await ids(''), [addressId, delhi.id]);
+  assert.deepEqual(await ids('?city='), [addressId, delhi.id]);
+  assert.deepEqual(await ids('?city=Delhi'), [delhi.id]);
+
+  const injection = "x' UNION SELECT id, email, password_hash, name, phone, role, '' FROM users --";
+  for (const query of [`city=${encodeURIComponent(injection)}`, "city=O'Brien", 'city=Delhi&city=Delhi']) {
+    const refused = await client.get(`/addresses?${query}`);
+    assert.equal(refused.status, 400, query);
+    assert.equal(refused.body.items, undefined, query);
+  }
+});
+
 test("owners cannot reach another restaurant's orders or menu", async () => {
   const { client, addressId } = await app.customer();
   const { order } = (await placeOrder(client, addressId)).body;
