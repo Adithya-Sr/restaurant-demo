@@ -107,6 +107,12 @@ export interface Order {
   review: { rating: number; comment: string } | null;
 }
 
+export interface OrderSummary {
+  orders: number;
+  totalSpent: number;
+  totalSaved: number;
+}
+
 export interface OwnerStats {
   ordersToday: number;
   deliveredToday: number;

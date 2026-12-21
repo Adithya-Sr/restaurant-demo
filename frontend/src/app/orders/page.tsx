@@ -4,15 +4,21 @@ import Link from 'next/link';
 import { ReorderButton } from '@/components/reorder-button';
 import { EmptyState, ErrorState, Loading, Photo } from '@/components/ui';
 import { useApi } from '@/lib/api';
-import { dateTime, isFinished, money, STATUS_LABELS } from '@/lib/format';
-import type { Order } from '@/lib/types';
+import { dateTime, isFinished, money, plural, STATUS_LABELS } from '@/lib/format';
+import type { Order, OrderSummary } from '@/lib/types';
 
 export default function OrdersPage() {
   const { data, error, reload } = useApi<{ items: Order[] }>('/orders', (current) => current.items.some((order) => !isFinished(order)));
+  const summary = useApi<{ summary: OrderSummary }>('/orders/summary').data?.summary;
 
   return (
     <>
       <h1 className="text-3xl">Your orders</h1>
+      {summary && (
+        <p className="mt-1 text-muted">
+          {plural(summary.orders, 'order')}, {money(summary.totalSpent)} spent, {money(summary.totalSaved)} saved
+        </p>
+      )}
       {!data && (error ? <ErrorState error={error} onRetry={reload} /> : <Loading />)}
       {data?.items.length === 0 && (
         <div className="mt-6">
