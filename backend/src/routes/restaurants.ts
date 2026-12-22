@@ -35,7 +35,7 @@ export function restaurantRoutes(db: Db): Router {
     );
     const meta = {
       cities: CITIES,
-      cuisines: [...cuisines].sort(),
+      cuisines: [...cuisines].sort((a, b) => a.localeCompare(b)),
       coupons: COUPONS.map(({ code, description }) => ({ code, description })),
     };
     try {
