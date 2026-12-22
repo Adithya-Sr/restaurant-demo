@@ -66,7 +66,7 @@ export function Discover() {
             defaultValue={value('search')}
             className="field border-ink"
           />
-          <button className="btn btn-primary">Search</button>
+          <button type="submit" className="btn btn-primary">Search</button>
         </form>
       </section>
 
