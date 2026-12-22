@@ -70,7 +70,7 @@ export function advanceDeliveries(db: Db, config: Config): void {
     for (const order of due) {
       const pickedUpAt = order.ready_at + config.pickupDelayMs;
       const deliveredAt = pickedUpAt + config.deliveryDelayMs;
-      if (order.status === 'out_for_delivery' && deliveredAt > now) return;
+      if (order.status === 'out_for_delivery' && deliveredAt > now) continue;
       if (order.status === 'ready') {
         db.run(`UPDATE orders SET status = 'out_for_delivery' WHERE id = ?`, order.id);
         addEvent(db, order.id, 'out_for_delivery', pickedUpAt);

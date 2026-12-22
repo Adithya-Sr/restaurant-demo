@@ -19,7 +19,7 @@ export const registerBody = z.object({
   email: z.string({ error: 'Email is required' }).trim().toLowerCase().max(200, 'Email is too long').pipe(z.email('Enter a valid email address')),
   phone: z
     .string({ error: 'Phone is required' })
-    .transform((value) => value.replace(/[\s-]/g, '').replace(/^\+?91/, ''))
+    .transform((value) => value.replace(/[\s-]/g, '').replace(/^\+?91(?=[6-9]\d{9}$)/, ''))
     .pipe(z.string().regex(/^[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number')),
   password: z.string({ error: 'Password is required' }).min(8, 'Password must be at least 8 characters').max(200, 'Password is too long'),
 });
