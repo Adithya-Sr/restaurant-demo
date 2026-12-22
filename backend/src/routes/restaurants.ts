@@ -107,7 +107,7 @@ export function restaurantRoutes(db: Db): Router {
     const id = idParam(req, 'id', 'Restaurant');
     if (!getRestaurant(db, id)) throw notFound('Restaurant');
     const { page } = pageQuery.parse(req.query);
-    const offset = page > 1 ? page * REVIEW_PAGE_SIZE : 0;
+    const offset = (page - 1) * REVIEW_PAGE_SIZE;
     const total = db.get<{ n: number }>('SELECT COUNT(*) AS n FROM reviews WHERE restaurant_id = ?', id)?.n ?? 0;
     const items = db.all(
       `SELECT id, author_name AS authorName, rating, comment, created_at AS createdAt FROM reviews
