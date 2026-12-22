@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { changeStatus, getOrder } from '../src/services/orders.js';
 import { placeOrder, startTestApp, type TestApp } from './helpers.js';
 
@@ -11,14 +10,20 @@ before(async () => {
 after(() => app.stop());
 
 test('an order leaves for delivery as soon as pickup is due', async () => {
-  const config = { ...app.config, now: Date.now, pickupDelayMs: 40 };
+  // A controlled clock: polling real time with timers measures timer granularity, not the product.
+  let clock = Date.now();
+  const config = { ...app.config, now: () => clock, pickupDelayMs: 40 };
   const scope = { restaurantId: 1 };
   const { client, addressId } = await app.customer();
   const { order } = (await placeOrder(client, addressId)).body;
   for (const status of ['accepted', 'preparing', 'ready'] as const) changeStatus(app.db, config, scope, order.id, status);
 
-  const readyAt = Date.now();
-  while (getOrder(app.db, config, scope, order.id).status === 'ready') await sleep(5);
-  const late = Date.now() - readyAt - config.pickupDelayMs;
-  assert.ok(late <= 5, `left ${late} ms late`);
+  const readyAt = clock;
+  clock = readyAt + config.pickupDelayMs - 1;
+  assert.equal(getOrder(app.db, config, scope, order.id).status, 'ready', 'left before pickup was due');
+
+  clock = readyAt + config.pickupDelayMs;
+  const left = getOrder(app.db, config, scope, order.id);
+  assert.equal(left.status, 'out_for_delivery', 'did not leave when pickup was due');
+  assert.equal(left.events.find((event) => event.status === 'out_for_delivery')?.at, readyAt + config.pickupDelayMs);
 });
