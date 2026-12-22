@@ -16,6 +16,7 @@ const SORTS = {
   delivery_time: 'r.delivery_minutes, r.id',
   cost_low: 'r.price_for_two, r.id',
   cost_high: 'r.price_for_two DESC, r.id',
+  delivery_fee: 'r.delivery_fee, r.id',
 };
 
 const likePattern = (value: string) => `%${value.replace(/[\\%_]/g, '\\$&')}%`;
@@ -35,11 +36,11 @@ export function restaurantRoutes(db: Db): Router {
     );
     const meta = {
       cities: CITIES,
-      cuisines: [...cuisines].sort(),
+      cuisines: [...cuisines].sort((a, b) => a.localeCompare(b)),
       coupons: COUPONS.map(({ code, description }) => ({ code, description })),
     };
     try {
-      writeCache('meta', meta, META_CACHE_SECONDS);
+      await writeCache('meta', meta, META_CACHE_SECONDS);
     } catch (error) {
       console.error(error);
     }
@@ -65,9 +66,9 @@ export function restaurantRoutes(db: Db): Router {
         OR EXISTS (SELECT 1 FROM menu_items m WHERE m.restaurant_id = r.id AND m.name LIKE ? ESCAPE '\\'))`);
       params.push(pattern, pattern, pattern);
     }
-    // Named sorts first; any other restaurant column can be used directly, such as delivery_fee.
-    const sort = String(req.query.sort || 'relevance');
-    const orderBy = sort in SORTS ? SORTS[sort as keyof typeof SORTS] : `r.${sort}, r.id`;
+    // Only named sorts reach ORDER BY, which cannot take bound parameters; anything else falls back to relevance.
+    const sort = String(req.query.sort ?? '');
+    const orderBy = Object.hasOwn(SORTS, sort) ? SORTS[sort as keyof typeof SORTS] : SORTS.relevance;
     const clause = where.join(' AND ');
     const total = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM restaurants r WHERE ${clause}`, ...params)?.n ?? 0;
     const rows = db.all<RestaurantRow>(
@@ -93,7 +94,9 @@ export function restaurantRoutes(db: Db): Router {
   router.get('/restaurants/:id/share', (req, res) => {
     const row = getRestaurant(db, idParam(req, 'id', 'Restaurant'));
     if (!row) throw notFound('Restaurant');
-    const next = req.query.next ? String(req.query.next) : `/restaurants/${row.id}`;
+    // Only same-site paths: a leading `//` or `/\` would make the browser go to another host.
+    const requested = req.query.next;
+    const next = typeof requested === 'string' && /^\/(?![\/\\])/.test(requested) ? requested : `/restaurants/${row.id}`;
     res.redirect(next);
   });
 

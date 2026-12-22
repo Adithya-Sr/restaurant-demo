@@ -38,8 +38,10 @@ export function destination(user: User, next: string | null): string {
   try {
     const url = new URL(next, window.location.origin);
     if (url.origin !== window.location.origin) return home;
-    const ownerPage = url.pathname === '/owner' || url.pathname.startsWith('/owner/');
-    return ownerPage === (user.role === 'owner') ? url.pathname + url.search : home;
+    // A path such as `//evil.com` would be read by the browser as protocol-relative.
+    const path = url.pathname.replace(/^\/+/, '/');
+    const ownerPage = path === '/owner' || path.startsWith('/owner/');
+    return ownerPage === (user.role === 'owner') ? path + url.search : home;
   } catch {
     return home;
   }
