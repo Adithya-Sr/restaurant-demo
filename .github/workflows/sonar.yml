@@ -22,7 +22,7 @@ jobs:
 
       - name: Install backend
         id: install
-        run: npm ci --prefix backend
+        run: npm ci --ignore-scripts --prefix backend
 
       # Run from the repository root so the paths in lcov.info match sonar.sources.
       - name: Test with coverage
