@@ -39,10 +39,10 @@ export function ownerRoutes(db: Db, config: Config): Router {
     db.run(
       'UPDATE restaurants SET is_open = ?, description = ?, delivery_fee = ?, min_order = ?, delivery_minutes = ? WHERE id = ?',
       body.isOpen === undefined ? current.is_open : Number(body.isOpen),
-      body.description || current.description,
-      body.deliveryFee || current.delivery_fee,
-      body.minOrder || current.min_order,
-      body.deliveryMinutes || current.delivery_minutes,
+      body.description ?? current.description,
+      body.deliveryFee ?? current.delivery_fee,
+      body.minOrder ?? current.min_order,
+      body.deliveryMinutes ?? current.delivery_minutes,
       current.id,
     );
     res.json({ restaurant: restaurantDto(ownRestaurant(req)) });
