@@ -94,7 +94,9 @@ export function restaurantRoutes(db: Db): Router {
   router.get('/restaurants/:id/share', (req, res) => {
     const row = getRestaurant(db, idParam(req, 'id', 'Restaurant'));
     if (!row) throw notFound('Restaurant');
-    const next = req.query.next ? String(req.query.next) : `/restaurants/${row.id}`;
+    // Only same-site paths: a leading `//` or `/\` would make the browser go to another host.
+    const requested = req.query.next;
+    const next = typeof requested === 'string' && /^\/(?![\/\\])/.test(requested) ? requested : `/restaurants/${row.id}`;
     res.redirect(next);
   });
 
