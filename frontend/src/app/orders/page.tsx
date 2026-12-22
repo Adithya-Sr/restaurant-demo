@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { ReorderButton } from '@/components/reorder-button';
 import { EmptyState, ErrorState, Loading, Photo } from '@/components/ui';
 import { useApi } from '@/lib/api';
@@ -9,7 +10,12 @@ import type { Order, OrderSummary } from '@/lib/types';
 
 export default function OrdersPage() {
   const { data, error, reload } = useApi<{ items: Order[] }>('/orders', (current) => current.items.some((order) => !isFinished(order)));
-  const summary = useApi<{ summary: OrderSummary }>('/orders/summary').data?.summary;
+  const { data: summaryData, reload: reloadSummary } = useApi<{ summary: OrderSummary }>('/orders/summary');
+  const summary = summaryData?.summary;
+  // The summary depends on order status, so refetch it each time the polled list changes.
+  useEffect(() => {
+    if (data) void reloadSummary();
+  }, [data, reloadSummary]);
 
   return (
     <>
