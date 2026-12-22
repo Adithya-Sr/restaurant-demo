@@ -16,19 +16,6 @@ export function createApp(db: Db, config: Config): Express {
     res.set('Cache-Control', 'no-store');
     next();
   });
-  app.all('/api/{*path}', (req, res, next) => {
-    if (req.headers.origin) {
-      res.setHeader('Access-Control-Allow-Origin', req.headers.origin);
-      res.setHeader('Access-Control-Allow-Credentials', 'true');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    }
-    if (req.method === 'OPTIONS') {
-      res.status(204).end();
-      return;
-    }
-    next();
-  });
   app.use('/api', loadUser(db, config));
   app.use('/api/auth', authRoutes(db, config));
   app.use('/api/owner', ownerRoutes(db, config));
