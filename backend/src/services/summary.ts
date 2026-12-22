@@ -12,7 +12,7 @@ export function orderSummary(db: Db, userId: number) {
   const counted = rows.filter((order) => order.status !== 'cancelled' && order.status !== 'rejected');
   return {
     orders: counted.length,
-    totalSpent: counted.map((order) => order.total).reduce((sum, total) => sum + total),
+    totalSpent: counted.map((order) => order.total).reduce((sum, total) => sum + total, 0),
     totalSaved: counted.reduce((sum, order) => sum + order.discount, 0),
   };
 }
