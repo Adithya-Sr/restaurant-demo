@@ -16,6 +16,7 @@ const SORTS = {
   delivery_time: 'r.delivery_minutes, r.id',
   cost_low: 'r.price_for_two, r.id',
   cost_high: 'r.price_for_two DESC, r.id',
+  delivery_fee: 'r.delivery_fee, r.id',
 };
 
 const likePattern = (value: string) => `%${value.replace(/[\\%_]/g, '\\$&')}%`;
@@ -65,9 +66,9 @@ export function restaurantRoutes(db: Db): Router {
         OR EXISTS (SELECT 1 FROM menu_items m WHERE m.restaurant_id = r.id AND m.name LIKE ? ESCAPE '\\'))`);
       params.push(pattern, pattern, pattern);
     }
-    // Named sorts first; any other restaurant column can be used directly, such as delivery_fee.
-    const sort = String(req.query.sort || 'relevance');
-    const orderBy = sort in SORTS ? SORTS[sort as keyof typeof SORTS] : `r.${sort}, r.id`;
+    // Only named sorts reach ORDER BY, which cannot take bound parameters; anything else falls back to relevance.
+    const sort = String(req.query.sort ?? '');
+    const orderBy = Object.hasOwn(SORTS, sort) ? SORTS[sort as keyof typeof SORTS] : SORTS.relevance;
     const clause = where.join(' AND ');
     const total = db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM restaurants r WHERE ${clause}`, ...params)?.n ?? 0;
     const rows = db.all<RestaurantRow>(
