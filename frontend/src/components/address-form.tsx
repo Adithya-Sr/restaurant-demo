@@ -47,7 +47,7 @@ export function AddressForm({ address, defaultCity, onSaved, onCancel }: Props) 
             Cancel
           </button>
         )}
-        <button className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="btn btn-primary" disabled={busy}>
           Save address
         </button>
       </div>
